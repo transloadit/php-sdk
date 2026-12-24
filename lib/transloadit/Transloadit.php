@@ -61,6 +61,17 @@ class Transloadit{
     return 'https://' . $host . '/assemblies/' . $match[2];
   }
 
+  // Returns the ID as exactly one segment of a path. Only encodes what a segment can't contain.
+  private static function encodeId($id) {
+    $id = (string) $id;
+    if (in_array(str_ireplace('%2e', '.', $id), array('', '.', '..'), true)) {
+      throw new \InvalidArgumentException('Invalid ID');
+    }
+    return preg_replace_callback("/[^A-Za-z0-9\-._~!$&'()*+,;=:@]/", function ($match) {
+      return rawurlencode($match[0]);
+    }, $id);
+  }
+
   public function createAssemblyForm($options = array()) {
     $out = array();
 
@@ -126,7 +137,7 @@ class Transloadit{
     // Look up the host for this assembly
     $response = $this->request(array(
       'method' => 'GET',
-      'path'   => '/assemblies/'.$assembly_id,
+      'path'   => '/assemblies/' . self::encodeId($assembly_id),
     ), true);
 
     $error = $response->error();

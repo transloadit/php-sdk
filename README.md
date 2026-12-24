@@ -484,6 +484,7 @@ diff: https://github.com/transloadit/php-sdk/compare/v2.1.1...master
 
  - `Transloadit::response()` only fetches an `assembly_url` that is the URL of an Assembly at `transloadit.com`, always over HTTPS and without following redirects. It returns `false` for any other value
  - The examples for `redirect_url` show the status only
+ - IDs are now escaped in request addresses. An empty ID, `.` and `..` throw an `InvalidArgumentException`
 
 diff: https://github.com/transloadit/php-sdk/compare/v2.1.0...v2.1.1
 
