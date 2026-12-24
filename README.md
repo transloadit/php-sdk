@@ -138,10 +138,11 @@ the `notify_url` parameter for this.
 // If so fetch the response and output the current assembly status:
 $response = Transloadit::response();
 if ($response) {
+  // Visitors can change the URL, so this is no proof that the Assembly is yours.
+  // Escape what you print.
+  $status = isset($response->data['ok']) ? $response->data['ok'] : null;
   echo '<h1>Assembly status:</h1>';
-  echo '<pre>';
-  print_r($response);
-  echo '</pre>';
+  echo htmlspecialchars(is_string($status) ? $status : 'unknown');
   exit;
 }
 
@@ -184,10 +185,11 @@ to the previous example. Check the HTML comments below to see what changed.
 
 $response = Transloadit::response();
 if ($response) {
+  // Visitors can change the URL, so this is no proof that the Assembly is yours.
+  // Escape what you print.
+  $status = isset($response->data['ok']) ? $response->data['ok'] : null;
   echo '<h1>Assembly status:</h1>';
-  echo '<pre>';
-  print_r($response);
-  echo '</pre>';
+  echo htmlspecialchars(is_string($status) ? $status : 'unknown');
   exit;
 }
 
@@ -339,12 +341,19 @@ There are two kinds of notifications this method handles:
   back to your site, a `$_GET['assembly_url']` query parameter gets added.
   This method detects the presence of this parameter and fetches the current
   assembly status from that url and returns it as a `TransloaditResponse`.
+  It only fetches URLs of Assemblies at `transloadit.com` and always uses HTTPS.
+  Visitors can change this parameter, so the result is no proof that the Assembly
+  belongs to your app. Look up the Assembly ID in your own records before you rely
+  on it, and escape what you print.
 - When using the `notify_url` parameter, Transloadit sends a
   `$_POST['transloadit']` parameter. This method detects this, and parses
-  the notification JSON into a `TransloaditResponse` object for you.
+  the notification JSON into a `TransloaditResponse` object for you. It does not
+  check the signature. Do that first: check that `$_POST['transloadit']` and
+  `$_POST['signature']` are strings, and compare the signature with
+  `hash_hmac('sha1', $_POST['transloadit'], 'your-auth-secret')` using `hash_equals()`.
 
 If the current request does not seem to be invoked by Transloadit, this
-method returns `false`.
+method returns `false`. This includes any other `assembly_url`.
 
 
 ### $TransloaditRequest = new TransloaditRequest($properties = array());
@@ -469,7 +478,14 @@ For more information on SemVer, please visit http://semver.org/.
 
 ### [master](https://github.com/transloadit/php-sdk/tree/master)
 
-diff: https://github.com/transloadit/php-sdk/compare/v2.1.0...master
+diff: https://github.com/transloadit/php-sdk/compare/v2.1.1...master
+
+### [v2.1.1](https://github.com/transloadit/php-sdk/tree/v2.1.1)
+
+ - `Transloadit::response()` only fetches an `assembly_url` that is the URL of an Assembly at `transloadit.com`, always over HTTPS and without following redirects. It returns `false` for any other value
+ - The examples for `redirect_url` show the status only
+
+diff: https://github.com/transloadit/php-sdk/compare/v2.1.0...v2.1.1
 
 ### [v2.1.0](https://github.com/transloadit/php-sdk/tree/v2.1.0)
 

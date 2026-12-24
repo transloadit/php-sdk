@@ -13,10 +13,11 @@ to the previous example. Check the HTML comments below to see what changed.
 
 $response = Transloadit::response();
 if ($response) {
+  // Visitors can change the URL, so this is no proof that the Assembly is yours.
+  // Escape what you print.
+  $status = isset($response->data['ok']) ? $response->data['ok'] : null;
   echo '<h1>Assembly status:</h1>';
-  echo '<pre>';
-  print_r($response);
-  echo '</pre>';
+  echo htmlspecialchars(is_string($status) ? $status : 'unknown');
   exit;
 }
 
