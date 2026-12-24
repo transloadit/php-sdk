@@ -98,10 +98,11 @@ $transloadit = new Transloadit([
 // If so fetch the response and output the current assembly status:
 $response = Transloadit::response();
 if ($response) {
+  // Visitors can change the URL, so this is no proof that the Assembly is yours.
+  // Escape what you print.
+  $status = $response->data['ok'] ?? $response->data['error'] ?? null;
   echo '<h1>Assembly Status:</h1>';
-  echo '<pre>';
-  print_r($response);
-  echo '</pre>';
+  echo htmlspecialchars(is_string($status) ? $status : 'unknown');
   exit;
 }
 
@@ -181,16 +182,21 @@ require 'vendor/autoload.php';
 
 use transloadit\Transloadit;
 
-$transloadit = new Transloadit([
-  'key'    => 'MY_TRANSLOADIT_KEY',
-  'secret' => 'MY_TRANSLOADIT_SECRET',
-]);
+// Check that the notification comes from Transloadit.
+$json = $_POST['transloadit'] ?? null;
+$signature = $_POST['signature'] ?? null;
+$isValid = is_string($json) && is_string($signature)
+  && hash_equals(hash_hmac('sha1', $json, 'MY_TRANSLOADIT_SECRET'), $signature);
 
-$response = Transloadit::response();
+$response = $isValid ? Transloadit::response() : false;
 if ($response) {
   // Process the assembly result
-  $assemblyId = $response->data['assembly_id'];
-  $assemblyStatus = $response->data['ok'];
+  $assemblyId = $response->data['assembly_id'] ?? '';
+  if (!is_string($assemblyId) || !preg_match('/^[a-z0-9]{32}\z/', $assemblyId)) {
+    http_response_code(400);
+    exit('Bad Request');
+  }
+  $assemblyStatus = $response->data['ok'] ?? null;
 
   // You can store the assembly information in your database
   // or perform any other necessary actions here
@@ -431,12 +437,17 @@ There are two kinds of notifications this method handles:
   back to your site, a `$_GET['assembly_url']` query parameter gets added.
   This method detects the presence of this parameter and fetches the current
   assembly status from that url and returns it as a `TransloaditResponse`.
+  It only fetches URLs of Assemblies at `transloadit.com` and always uses HTTPS.
+  Visitors can change this parameter, so the result is no proof that the Assembly
+  belongs to your app. Look up the Assembly ID in your own records before you rely
+  on it, and escape what you print.
 - When using the `notify_url` parameter, Transloadit sends a
   `$_POST['transloadit']` parameter. This method detects this, and parses
-  the notification JSON into a `TransloaditResponse` object for you.
+  the notification JSON into a `TransloaditResponse` object for you. It does not
+  check the signature. Do that first, as in the example for `notify_url` above.
 
 If the current request does not seem to be invoked by Transloadit, this
-method returns `false`.
+method returns `false`. This includes any other `assembly_url`.
 
 ### $TransloaditRequest = new TransloaditRequest($properties = []);
 

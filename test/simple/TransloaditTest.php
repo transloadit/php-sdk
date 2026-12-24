@@ -100,9 +100,76 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     $response = Transloadit::response();
     $this->assertInstanceOf(TransloaditResponse::class, $response);
     $this->assertEquals($data, $response->data);
+  }
 
+  public function assemblyUrlProvider() {
+    $id = str_repeat('a1', 16);
+    return [
+      ["https://api2.transloadit.com/assemblies/$id", "https://api2.transloadit.com/assemblies/$id"],
+      ["http://api2-ab12.transloadit.com/assemblies/$id", "https://api2-ab12.transloadit.com/assemblies/$id"],
+      ["http://api2.ab12.transloadit.com/assemblies/$id", "https://api2-ab12.transloadit.com/assemblies/$id"],
+      [null, null],
+      ['', null],
+      [["https://api2.transloadit.com/assemblies/$id"], null],
+      ['foobar', null],
+      ["file:///assemblies/$id", null],
+      ["file://api2.transloadit.com/assemblies/$id", null],
+      ["https://example.com/assemblies/$id", null],
+      ["https://transloadit.com/assemblies/$id", null],
+      ["https://releases.transloadit.com/assemblies/$id", null],
+      ["https://api2evil.transloadit.com/assemblies/$id", null],
+      ["https://eviltransloadit.com/assemblies/$id", null],
+      ["https://api2.transloadit.com.example.com/assemblies/$id", null],
+      ["https://api2.transloadit.com@example.com/assemblies/$id", null],
+      ["https://example.com#.transloadit.com/assemblies/$id", null],
+      ["https://example.com\\.transloadit.com/assemblies/$id", null],
+      ["https://api2.transloadit.com:8080/assemblies/$id", null],
+      ["https://api2.transloadit.com/assemblies/$id/../../bill", null],
+      ["https://api2.transloadit.com/assemblies/$id?a=b", null],
+      ["https://api2.transloadit.com/assemblies/$id\n", null],
+      [" https://api2.transloadit.com/assemblies/$id", null],
+      ["https://api2.transloadit.com/templates/$id", null],
+    ];
+  }
 
-    // Can't really test the $_GET['assembly_url'] case because of PHP for now.
+  /**
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testResponseFetchesAssemblyUrl() {
+    // Replaces the cURL functions that the SDK calls from its own namespace.
+    require __DIR__ . '/../fixture/fake-curl.php';
+    $id = str_repeat('a1', 16);
+    $_GET = ['assembly_url' => "http://api2.ab12.transloadit.com/assemblies/$id"];
+
+    $response = Transloadit::response();
+
+    $this->assertInstanceOf(TransloaditResponse::class, $response);
+    $this->assertSame(['ok' => 'ASSEMBLY_COMPLETED'], $response->data);
+    $options = $GLOBALS['fakeCurlOptions'];
+    $this->assertStringStartsWith("https://api2-ab12.transloadit.com/assemblies/$id?", $options[CURLOPT_URL]);
+    $this->assertFalse($options[CURLOPT_FOLLOWLOCATION]);
+  }
+
+  /**
+   * @dataProvider assemblyUrlProvider
+   */
+  public function testResponseAssemblyUrl($value, $expected) {
+    $method = new \ReflectionMethod(Transloadit::class, 'getAssemblyUrl');
+    if (PHP_VERSION_ID < 80100) {
+      $method->setAccessible(true);
+    }
+    $this->assertSame($expected, $method->invoke(null, $value));
+
+    if ($expected === null) {
+      $_POST = [];
+      $_GET = ['assembly_url' => $value];
+      try {
+        $this->assertFalse(Transloadit::response());
+      } finally {
+        $_GET = [];
+      }
+    }
   }
 
   public function testCreateAssemblyForm() {

@@ -40,13 +40,29 @@ class Transloadit {
       return $response;
     }
 
-    if (!empty($_GET['assembly_url'])) {
+    $assemblyUrl = self::getAssemblyUrl($_GET['assembly_url'] ?? null);
+    if ($assemblyUrl) {
       $request = new TransloaditRequest([
-        'url' => $_GET['assembly_url'],
+        'url' => $assemblyUrl,
+        // Stay at the checked URL.
+        'curlOptions' => [CURLOPT_FOLLOWLOCATION => false],
       ]);
       return $request->execute();
     }
     return false;
+  }
+
+  // Returns the HTTPS URL if the value is the URL of an Assembly at Transloadit, otherwise null.
+  private static function getAssemblyUrl($value) {
+    // Transloadit uses an HTTP URL for the `assembly_url` that it adds to the `redirect_url`.
+    $pattern = '~^https?://(api2(?:[.-][a-z0-9-]+)?\.transloadit\.com)/assemblies/([a-z0-9]{32})\z~';
+    if (!is_string($value) || !preg_match($pattern, $value, $match)) {
+      return null;
+    }
+    // The HTTP host api2.<instance>.transloadit.com is api2-<instance>.transloadit.com for HTTPS.
+    $host = preg_replace('~^api2\.([a-z0-9-]+\.transloadit\.com)\z~', 'api2-$1', $match[1]);
+    // Build the URL from the checked parts, so that nothing else reaches cURL.
+    return 'https://' . $host . '/assemblies/' . $match[2];
   }
 
   public function createAssemblyForm($options = []) {

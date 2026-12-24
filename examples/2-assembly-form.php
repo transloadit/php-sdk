@@ -28,10 +28,11 @@ $transloadit = new Transloadit([
 // If so fetch the response and output the current assembly status:
 $response = Transloadit::response();
 if ($response) {
+  // Visitors can change the URL, so this is no proof that the Assembly is yours.
+  // Escape what you print.
+  $status = $response->data['ok'] ?? $response->data['error'] ?? null;
   echo '<h1>Assembly Status:</h1>';
-  echo '<pre>';
-  print_r($response);
-  echo '</pre>';
+  echo htmlspecialchars(is_string($status) ? $status : 'unknown');
   exit;
 }
 
