@@ -9,6 +9,7 @@ class TransloaditRequest extends CurlRequest {
 
   public $endpoint = 'https://api2.transloadit.com';
   public $path     = null;
+  public $host     = null;
 
   public $waitForCompletion = false;
 

@@ -172,6 +172,51 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     }
   }
 
+  public function testIdsStayOneSegmentOfTheRequestPath() {
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    $address = stream_socket_get_name($socket, false);
+    fclose($socket);
+    $command = [PHP_BINARY, '-S', $address, __DIR__ . '/../fixture/echo-server.php'];
+    $server = proc_open($command, [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+    try {
+      for ($i = 0; $i < 100 && !@fsockopen('tcp://' . $address); $i++) {
+        usleep(50000);
+      }
+      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://' . $address]);
+      $ids = [
+        str_repeat('a1', 16) => str_repeat('a1', 16),
+        "a-b._~!$&'()*+,;=:@" => "a-b._~!$&'()*+,;=:@",
+        '../bill/2026-12' => '..%2Fbill%2F2026-12',
+        'a/../b?c=d#e%2f\\' => 'a%2F..%2Fb%3Fc=d%23e%252f%5C',
+        "ë \n" => '%C3%AB%20%0A',
+        '...' => '...',
+      ];
+      foreach ($ids as $id => $segment) {
+        $this->assertSame("GET /assemblies/$segment", $transloadit->getAssembly($id)->data['request']);
+        $this->assertSame("DELETE /assemblies/$segment", $transloadit->cancelAssembly($id)->data['request']);
+        $this->assertSame("DELETE /assemblies/$segment", $transloadit->deleteAssembly($id)->data['request']);
+      }
+    } finally {
+      proc_terminate($server);
+      proc_close($server);
+    }
+  }
+
+  public function testInvalidIds() {
+    // No server listens here, so a request would return a response instead of throwing.
+    $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://127.0.0.1:1']);
+    foreach (['getAssembly', 'cancelAssembly', 'deleteAssembly'] as $method) {
+      foreach ([null, '', '.', '..', '%2e', '%2E.', '.%2e', '%2e%2E'] as $id) {
+        try {
+          $transloadit->$method($id);
+          $this->fail("$method accepted " . json_encode($id));
+        } catch (\InvalidArgumentException $e) {
+          $this->assertSame('Invalid ID', $e->getMessage());
+        }
+      }
+    }
+  }
+
   public function testCreateAssemblyForm() {
     $transloadit = $this->getMockBuilder(Transloadit::class)
       ->setMethods(['request'])

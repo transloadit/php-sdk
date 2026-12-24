@@ -4,6 +4,7 @@
 
 - `Transloadit::response()` only fetches an `assembly_url` that is the URL of an Assembly at `transloadit.com`, always over HTTPS and without following redirects. It returns `false` for any other value
 - The examples for `redirect_url` show the status only, and the example for `notify_url` checks the signature and the Assembly ID
+- IDs are now escaped in request addresses. An empty ID, `.` and `..` throw an `InvalidArgumentException`
 
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.0...main
 
