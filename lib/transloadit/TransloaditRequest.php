@@ -25,22 +25,28 @@ class TransloaditRequest extends CurlRequest {
   public $headers  = self::DEFAULT_HEADERS;
 
   public function getCurlOptions() {
-    $this->addDefaultHeaders();
-    return parent::getCurlOptions();
+    $headers = $this->headers;
+    $this->headers = $this->withDefaultHeaders((array) $headers);
+    try {
+      return parent::getCurlOptions();
+    } finally {
+      // Keep the headers of the caller, so that a header added later still replaces the default.
+      $this->headers = $headers;
+    }
   }
 
   // Adds the default headers that the caller didn't set. Header names are case-insensitive.
-  private function addDefaultHeaders() {
-    $this->headers = (array) $this->headers;
+  private function withDefaultHeaders(array $headers) {
     $getName = function ($header) {
-      return strtolower(trim(strtok((string) $header, ':;')));
+      return strtolower(trim(substr((string) $header, 0, strcspn((string) $header, ':;'))));
     };
-    $names = array_map($getName, $this->headers);
+    $names = array_map($getName, $headers);
     foreach (self::DEFAULT_HEADERS as $header) {
       if (!in_array($getName($header), $names, true)) {
-        $this->headers[] = $header;
+        $headers[] = $header;
       }
     }
+    return $headers;
   }
 
   public function setMethodAndPath($method, $path) {

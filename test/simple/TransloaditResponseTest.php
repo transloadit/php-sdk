@@ -74,6 +74,9 @@ class TransloaditResponseTest extends \PHPUnit\Framework\TestCase {
     $this->response->data = ['items' => [], 'error' => 'SERVER_ERROR'];
     $this->assertSame('transloadit: SERVER_ERROR', $this->response->error());
 
+    $this->response->data = ['items' => ['detail' => 'invalid']];
+    $this->assertSame('transloadit: bad response data, no ok / error key included.', $this->response->error());
+
     $this->response->data = ['items' => null];
     $this->assertSame('transloadit: bad response data, no ok / error key included.', $this->response->error());
   }

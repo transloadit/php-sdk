@@ -50,6 +50,17 @@ class TransloaditRequestTest extends \PHPUnit\Framework\TestCase {
 
     $options = (new TransloaditRequest())->getCurlOptions();
     $this->assertSame(['Expect:', $client], $options[CURLOPT_HTTPHEADER]);
+
+    // A header added after a request still replaces the default.
+    $request = new TransloaditRequest(['headers' => ['X-Foo: bar']]);
+    strtok('a b', ' ');
+    $request->getCurlOptions();
+    $this->assertSame('b', strtok(' '));
+    $request->headers[] = 'Transloadit-Client: my-app:1.0';
+    $this->assertSame(
+      ['X-Foo: bar', 'Transloadit-Client: my-app:1.0', 'Expect:'],
+      $request->getCurlOptions()[CURLOPT_HTTPHEADER]
+    );
   }
 
   public function testInit() {
