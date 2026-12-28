@@ -21,7 +21,7 @@ class CurlRequest {
   public function getCurlOptions() {
     $url = $this->url;
 
-    $hasBody = ($this->method === 'PUT' || $this->method === 'POST');
+    $hasBody = in_array($this->method, ['PUT', 'POST', 'DELETE'], true);
     if (!$hasBody) {
       $url .= '?' . http_build_query($this->fields);
     }

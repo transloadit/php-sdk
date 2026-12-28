@@ -18,6 +18,16 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     $this->assertEquals('foobar', $transloadit->endpoint);
   }
 
+  public function testSourceHasNoDeprecations() {
+    foreach (glob(__DIR__ . '/../../lib/transloadit/*.php') as $file) {
+      $output = [];
+      $command = [PHP_BINARY, '-d', 'error_reporting=-1', '-d', 'display_errors=1', '-l', $file];
+      exec(join(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $output, $status);
+      $this->assertSame(0, $status);
+      $this->assertStringNotContainsString('Deprecated', join("\n", $output));
+    }
+  }
+
   public function testAttributes() {
     $this->assertEquals($this->transloadit->key, null);
     $this->assertEquals($this->transloadit->secret, null);
@@ -172,7 +182,8 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     }
   }
 
-  public function testIdsStayOneSegmentOfTheRequestPath() {
+  // Calls the test with the address of a local server that answers every request.
+  private function withServer(callable $test) {
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
@@ -182,7 +193,16 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
       for ($i = 0; $i < 100 && !@fsockopen('tcp://' . $address); $i++) {
         usleep(50000);
       }
-      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://' . $address]);
+      $test('http://' . $address);
+    } finally {
+      proc_terminate($server);
+      proc_close($server);
+    }
+  }
+
+  public function testIdsStayOneSegmentOfTheRequestPath() {
+    $this->withServer(function ($endpoint) {
+      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint]);
       $ids = [
         str_repeat('a1', 16) => str_repeat('a1', 16),
         "a-b._~!$&'()*+,;=:@" => "a-b._~!$&'()*+,;=:@",
@@ -196,10 +216,55 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
         $this->assertSame("DELETE /assemblies/$segment", $transloadit->cancelAssembly($id)->data['request']);
         $this->assertSame("DELETE /assemblies/$segment", $transloadit->deleteAssembly($id)->data['request']);
       }
-    } finally {
-      proc_terminate($server);
-      proc_close($server);
-    }
+    });
+  }
+
+  public function testParamsAreInTheBodyForDeleteAndInTheQueryForGet() {
+    $this->withServer(function ($endpoint) {
+      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint]);
+      $options = ['path' => '/templates/foo', 'params' => ['foo' => 'bar']];
+
+      $data = $transloadit->request(['method' => 'DELETE'] + $options)->data;
+      $this->assertSame('DELETE /templates/foo', $data['request']);
+      $this->assertSame('', $data['query']);
+      $this->assertStringContainsString('name="params"', $data['body']);
+      $this->assertStringContainsString('{"foo":"bar","auth":', $data['body']);
+      $this->assertStringContainsString('name="signature"', $data['body']);
+
+      $data = $transloadit->request(['method' => 'GET'] + $options)->data;
+      $this->assertSame('GET /templates/foo', $data['request']);
+      parse_str($data['query'], $query);
+      $this->assertSame(['params', 'signature'], array_keys($query));
+      $this->assertSame('bar', json_decode($query['params'], true)['foo']);
+      $this->assertSame('', $data['body']);
+    });
+  }
+
+  public function testWaitForCompletionReportsConnectionError() {
+    // No server listens here.
+    $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://127.0.0.1:1']);
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Could not create the Assembly: curl: 7: ');
+    $transloadit->createAssembly(['waitForCompletion' => true]);
+  }
+
+  public function testWaitForCompletionReportsApiError() {
+    $this->withServer(function ($endpoint) {
+      $messages = [
+        '/rate-limit' => 'Could not create the Assembly: transloadit: RATE_LIMIT_REACHED: Request limit reached',
+        '/no-url' => 'No assembly URL found in response. Response data: {"ok":"OK"}',
+      ];
+      foreach ($messages as $path => $message) {
+        $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint . $path]);
+        try {
+          $transloadit->createAssembly(['waitForCompletion' => true]);
+          $this->fail('No exception for ' . $path);
+        } catch (\RuntimeException $e) {
+          $this->assertSame(\RuntimeException::class, get_class($e));
+          $this->assertSame($message, $e->getMessage());
+        }
+      }
+    });
   }
 
   public function testInvalidIds() {

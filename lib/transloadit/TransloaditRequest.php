@@ -17,10 +17,37 @@ class TransloaditRequest extends CurlRequest {
   public $expires  = '+2 hours';
   public $signatureAlgorithm = 'sha384';
 
-  public $headers  = [
+  private const DEFAULT_HEADERS = [
     'Expect:',
     'Transloadit-Client: php-sdk:%s',
   ];
+
+  public $headers  = self::DEFAULT_HEADERS;
+
+  public function getCurlOptions() {
+    $headers = $this->headers;
+    $this->headers = $this->withDefaultHeaders((array) $headers);
+    try {
+      return parent::getCurlOptions();
+    } finally {
+      // Keep the headers of the caller, so that a header added later still replaces the default.
+      $this->headers = $headers;
+    }
+  }
+
+  // Adds the default headers that the caller didn't set. Header names are case-insensitive.
+  private function withDefaultHeaders(array $headers) {
+    $getName = function ($header) {
+      return strtolower(trim(substr((string) $header, 0, strcspn((string) $header, ':;'))));
+    };
+    $names = array_map($getName, $headers);
+    foreach (self::DEFAULT_HEADERS as $header) {
+      if (!in_array($getName($header), $names, true)) {
+        $headers[] = $header;
+      }
+    }
+    return $headers;
+  }
 
   public function setMethodAndPath($method, $path) {
     $this->method = $method;
@@ -114,6 +141,9 @@ class TransloaditRequest extends CurlRequest {
     // Try assembly_ssl_url first, fall back to assembly_url
     $assemblyUrl = $response->data['assembly_ssl_url'] ?? $response->data['assembly_url'] ?? null;
     if (!$assemblyUrl) {
+      if ($response->curlErrorNumber || isset($response->data['error'])) {
+        throw new \RuntimeException('Could not create the Assembly: ' . $response->error());
+      }
       throw new \RuntimeException('No assembly URL found in response. Response data: ' . json_encode($response->data));
     }
 

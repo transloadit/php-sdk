@@ -2,6 +2,13 @@
 
 ## [main](https://github.com/transloadit/php-sdk/tree/main)
 
+- Custom `headers` no longer remove the default `Expect` and `Transloadit-Client` headers
+- `DELETE` requests send their fields in the request body instead of the query string, as the API expects
+- `$response->error()` returns `false` for successful list responses, which have `items` and no `ok` key
+- Fix the deprecation message on PHP 8.4 for `signedSmartCDNUrl()`
+- With `waitForCompletion`, the exception for a failed connection while creating the Assembly contains the connection error
+- With `waitForCompletion`, the exception for an API error without an Assembly URL contains the error code and message of the API
+
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 
 ## [3.4.1](https://github.com/transloadit/php-sdk/tree/v3.4.1)
