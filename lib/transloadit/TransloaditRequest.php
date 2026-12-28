@@ -135,6 +135,9 @@ class TransloaditRequest extends CurlRequest {
     // Try assembly_ssl_url first, fall back to assembly_url
     $assemblyUrl = $response->data['assembly_ssl_url'] ?? $response->data['assembly_url'] ?? null;
     if (!$assemblyUrl) {
+      if ($response->curlErrorNumber) {
+        throw new \RuntimeException('Could not create the Assembly: ' . $response->error());
+      }
       throw new \RuntimeException('No assembly URL found in response. Response data: ' . json_encode($response->data));
     }
 

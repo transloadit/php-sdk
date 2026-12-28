@@ -240,6 +240,14 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     });
   }
 
+  public function testWaitForCompletionReportsConnectionError() {
+    // No server listens here.
+    $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://127.0.0.1:1']);
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Could not create the Assembly: curl: 7: ');
+    $transloadit->createAssembly(['waitForCompletion' => true]);
+  }
+
   public function testInvalidIds() {
     // No server listens here, so a request would return a response instead of throwing.
     $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://127.0.0.1:1']);

@@ -6,6 +6,7 @@
 - `DELETE` requests send their fields in the request body instead of the query string, as the API expects
 - `$response->error()` returns `false` for successful list responses, which have `items` and no `ok` key
 - Fix the deprecation message on PHP 8.4 for `signedSmartCDNUrl()`
+- With `waitForCompletion`, the exception for a failed connection while creating the Assembly contains the connection error
 
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 
