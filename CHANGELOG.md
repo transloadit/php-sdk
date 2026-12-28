@@ -7,6 +7,7 @@
 - `$response->error()` returns `false` for successful list responses, which have `items` and no `ok` key
 - Fix the deprecation message on PHP 8.4 for `signedSmartCDNUrl()`
 - With `waitForCompletion`, the exception for a failed connection while creating the Assembly contains the connection error
+- With `waitForCompletion`, the exception for an API error without an Assembly URL contains the error code and message of the API
 
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 

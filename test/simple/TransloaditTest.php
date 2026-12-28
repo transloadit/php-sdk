@@ -248,6 +248,25 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     $transloadit->createAssembly(['waitForCompletion' => true]);
   }
 
+  public function testWaitForCompletionReportsApiError() {
+    $this->withServer(function ($endpoint) {
+      $messages = [
+        '/rate-limit' => 'Could not create the Assembly: transloadit: RATE_LIMIT_REACHED: Request limit reached',
+        '/no-url' => 'No assembly URL found in response. Response data: {"ok":"OK"}',
+      ];
+      foreach ($messages as $path => $message) {
+        $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint . $path]);
+        try {
+          $transloadit->createAssembly(['waitForCompletion' => true]);
+          $this->fail('No exception for ' . $path);
+        } catch (\RuntimeException $e) {
+          $this->assertSame(\RuntimeException::class, get_class($e));
+          $this->assertSame($message, $e->getMessage());
+        }
+      }
+    });
+  }
+
   public function testInvalidIds() {
     // No server listens here, so a request would return a response instead of throwing.
     $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://127.0.0.1:1']);
