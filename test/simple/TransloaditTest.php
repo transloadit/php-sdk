@@ -172,7 +172,8 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     }
   }
 
-  public function testIdsStayOneSegmentOfTheRequestPath() {
+  // Calls the test with the address of a local server that answers every request.
+  private function withServer(callable $test) {
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
@@ -182,7 +183,16 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
       for ($i = 0; $i < 100 && !@fsockopen('tcp://' . $address); $i++) {
         usleep(50000);
       }
-      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => 'http://' . $address]);
+      $test('http://' . $address);
+    } finally {
+      proc_terminate($server);
+      proc_close($server);
+    }
+  }
+
+  public function testIdsStayOneSegmentOfTheRequestPath() {
+    $this->withServer(function ($endpoint) {
+      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint]);
       $ids = [
         str_repeat('a1', 16) => str_repeat('a1', 16),
         "a-b._~!$&'()*+,;=:@" => "a-b._~!$&'()*+,;=:@",
@@ -196,10 +206,28 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
         $this->assertSame("DELETE /assemblies/$segment", $transloadit->cancelAssembly($id)->data['request']);
         $this->assertSame("DELETE /assemblies/$segment", $transloadit->deleteAssembly($id)->data['request']);
       }
-    } finally {
-      proc_terminate($server);
-      proc_close($server);
-    }
+    });
+  }
+
+  public function testParamsAreInTheBodyForDeleteAndInTheQueryForGet() {
+    $this->withServer(function ($endpoint) {
+      $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint]);
+      $options = ['path' => '/templates/foo', 'params' => ['foo' => 'bar']];
+
+      $data = $transloadit->request(['method' => 'DELETE'] + $options)->data;
+      $this->assertSame('DELETE /templates/foo', $data['request']);
+      $this->assertSame('', $data['query']);
+      $this->assertStringContainsString('name="params"', $data['body']);
+      $this->assertStringContainsString('{"foo":"bar","auth":', $data['body']);
+      $this->assertStringContainsString('name="signature"', $data['body']);
+
+      $data = $transloadit->request(['method' => 'GET'] + $options)->data;
+      $this->assertSame('GET /templates/foo', $data['request']);
+      parse_str($data['query'], $query);
+      $this->assertSame(['params', 'signature'], array_keys($query));
+      $this->assertSame('bar', json_decode($query['params'], true)['foo']);
+      $this->assertSame('', $data['body']);
+    });
   }
 
   public function testInvalidIds() {

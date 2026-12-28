@@ -3,6 +3,7 @@
 ## [main](https://github.com/transloadit/php-sdk/tree/main)
 
 - Custom `headers` no longer remove the default `Expect` and `Transloadit-Client` headers
+- `DELETE` requests send their fields in the request body instead of the query string, as the API expects
 
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 
