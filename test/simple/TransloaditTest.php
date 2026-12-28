@@ -18,6 +18,16 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
     $this->assertEquals('foobar', $transloadit->endpoint);
   }
 
+  public function testSourceHasNoDeprecations() {
+    foreach (glob(__DIR__ . '/../../lib/transloadit/*.php') as $file) {
+      $output = [];
+      $command = [PHP_BINARY, '-d', 'error_reporting=-1', '-d', 'display_errors=1', '-l', $file];
+      exec(join(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $output, $status);
+      $this->assertSame(0, $status);
+      $this->assertStringNotContainsString('Deprecated', join("\n", $output));
+    }
+  }
+
   public function testAttributes() {
     $this->assertEquals($this->transloadit->key, null);
     $this->assertEquals($this->transloadit->secret, null);

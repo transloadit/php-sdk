@@ -181,7 +181,7 @@ class Transloadit {
       string $templateSlug,
       string $inputField = '',
       array $params = [],
-      int $expireAtMs = null
+      ?int $expireAtMs = null
   ): string {
     // Validate required fields
     if (!$workspaceSlug) {
