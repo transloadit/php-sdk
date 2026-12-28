@@ -531,7 +531,8 @@ the duration for which the signature is valid.
 #### $TransloaditRequest->headers = [];
 
 Lets you send additional headers along with your request. You should not
-have to change this property.
+have to change this property. The SDK still sends its default `Expect` and
+`Transloadit-Client` headers, unless you set them yourself.
 
 #### $TransloaditRequest->execute()
 

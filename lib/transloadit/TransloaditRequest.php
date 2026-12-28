@@ -17,10 +17,31 @@ class TransloaditRequest extends CurlRequest {
   public $expires  = '+2 hours';
   public $signatureAlgorithm = 'sha384';
 
-  public $headers  = [
+  private const DEFAULT_HEADERS = [
     'Expect:',
     'Transloadit-Client: php-sdk:%s',
   ];
+
+  public $headers  = self::DEFAULT_HEADERS;
+
+  public function getCurlOptions() {
+    $this->addDefaultHeaders();
+    return parent::getCurlOptions();
+  }
+
+  // Adds the default headers that the caller didn't set. Header names are case-insensitive.
+  private function addDefaultHeaders() {
+    $this->headers = (array) $this->headers;
+    $getName = function ($header) {
+      return strtolower(trim(strtok((string) $header, ':;')));
+    };
+    $names = array_map($getName, $this->headers);
+    foreach (self::DEFAULT_HEADERS as $header) {
+      if (!in_array($getName($header), $names, true)) {
+        $this->headers[] = $header;
+      }
+    }
+  }
 
   public function setMethodAndPath($method, $path) {
     $this->method = $method;

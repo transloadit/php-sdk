@@ -28,6 +28,30 @@ class TransloaditRequestTest extends \PHPUnit\Framework\TestCase {
     $this->assertContains('Transloadit-Client: php-sdk:%s', $this->request->headers);
   }
 
+  public function testCustomHeadersKeepDefaultHeaders() {
+    $version = json_decode(file_get_contents(__DIR__ . '/../../composer.json'))->version;
+    $client = 'Transloadit-Client: php-sdk:' . $version;
+    $cases = [
+      [[], ['Expect:', $client]],
+      [['X-Foo: bar'], ['X-Foo: bar', 'Expect:', $client]],
+      [['transloadit-client: my-app:1.0'], ['transloadit-client: my-app:1.0', 'Expect:']],
+      [['expect: 100-continue'], ['expect: 100-continue', $client]],
+      [['X-Foo: Transloadit-Client: a'], ['X-Foo: Transloadit-Client: a', 'Expect:', $client]],
+    ];
+    foreach ($cases as [$headers, $expected]) {
+      $request = new TransloaditRequest(['headers' => $headers]);
+      $this->assertSame($expected, $request->getCurlOptions()[CURLOPT_HTTPHEADER]);
+      $this->assertSame($expected, $request->getCurlOptions()[CURLOPT_HTTPHEADER]);
+
+      $request = new TransloaditRequest();
+      $request->headers = $headers;
+      $this->assertSame($expected, $request->getCurlOptions()[CURLOPT_HTTPHEADER]);
+    }
+
+    $options = (new TransloaditRequest())->getCurlOptions();
+    $this->assertSame(['Expect:', $client], $options[CURLOPT_HTTPHEADER]);
+  }
+
   public function testInit() {
     $METHOD = 'CONNECT';
     $PATH = '/foo';

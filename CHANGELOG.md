@@ -2,6 +2,8 @@
 
 ## [main](https://github.com/transloadit/php-sdk/tree/main)
 
+- Custom `headers` no longer remove the default `Expect` and `Transloadit-Client` headers
+
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 
 ## [3.4.1](https://github.com/transloadit/php-sdk/tree/v3.4.1)
