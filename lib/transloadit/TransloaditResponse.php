@@ -31,7 +31,8 @@ class TransloaditResponse extends CurlResponse {
       return $error;
     }
 
-    if (!array_key_exists('ok', $this->data)) {
+    // Lists have an `items` array instead of an `ok` key.
+    if (!array_key_exists('ok', $this->data) && !is_array($this->data['items'] ?? null)) {
       return 'transloadit: bad response data, no ok / error key included.';
     }
 
