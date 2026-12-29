@@ -294,7 +294,7 @@ $response = $transloadit->createAssembly([
 ```
 
 - With `'waitForCompletion' => true`, the default is `3`, because this call waits anyway.
-- Otherwise the default is `0`. PHP code often runs inside a web request, which must not block for minutes.
+- Otherwise the default is `0`, also for replays. PHP code often runs inside a web request, which must not block for minutes.
 - `0` turns it off in both cases.
 
 You can also set it for all requests with `new Transloadit(['rateLimitRetries' => 3, /* … */])`.

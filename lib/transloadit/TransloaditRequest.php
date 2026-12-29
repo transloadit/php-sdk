@@ -132,7 +132,7 @@ class TransloaditRequest extends CurlRequest {
     // happy.
 
     $waitForCompletion = $this->path === '/assemblies' && $this->waitForCompletion;
-    $retries = $this->rateLimitRetries ?? ($waitForCompletion ? 3 : 0);
+    $retries = (int) ($this->rateLimitRetries ?? ($waitForCompletion ? 3 : 0));
 
     while (true) {
       // Sets a new expiry and signature for each attempt.
@@ -194,7 +194,7 @@ class TransloaditRequest extends CurlRequest {
       $retryIn = 60;
     }
     // The API rounds the time, so it can be half a second too short. The random part spreads out parallel requests.
-    $milliseconds = (int) round($retryIn * 1000) + 500 + mt_rand(0, 1000);
+    $milliseconds = (int) round($retryIn * 1000) + 500 + random_int(0, 1000);
 
     $left = ['seconds' => intdiv($milliseconds, 1000), 'nanoseconds' => $milliseconds % 1000 * 1000000];
     // Returns the time that is left if a signal interrupts it.

@@ -28,7 +28,7 @@ class RateLimitTest extends \PHPUnit\Framework\TestCase {
     fclose($socket);
     $command = [PHP_BINARY, '-S', $this->address, __DIR__ . '/../fixture/rate-limit-server.php'];
     $output = [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
-    $this->server = proc_open($command, $output, $pipes);
+    $this->server = proc_open($command, $output, $pipes, null, ['RATE_LIMIT_TEST_LOG' => $this->log] + getenv());
     for ($i = 0; $i < 100 && !@fsockopen('tcp://' . $this->address); $i++) {
       usleep(50000);
     }
@@ -60,7 +60,6 @@ class RateLimitTest extends \PHPUnit\Framework\TestCase {
 
   private function getUrl(array $answers) {
     return 'http://' . $this->address . '/?' . http_build_query([
-      'log' => $this->log,
       'answers' => json_encode($answers),
     ]);
   }
@@ -146,6 +145,15 @@ class RateLimitTest extends \PHPUnit\Framework\TestCase {
 
     $this->create([self::limited()], ['rateLimitRetries' => 0], ['rateLimitRetries' => 2]);
     $this->assertCount(1, $this->getRequests());
+  }
+
+  public function testRetryCountIsANumber() {
+    foreach ([[true, 1], ['2', 2], ['', 0], [-1, 0]] as [$value, $retries]) {
+      // The last answer is no rate limit, so that a wrong count can't run forever.
+      $answers = array_fill(0, 5, self::limited());
+      $this->create(array_merge($answers, [self::OK]), ['rateLimitRetries' => $value]);
+      $this->assertCount($retries + 1, $this->getRequests());
+    }
   }
 
   public function testOtherAnswersAreReturnedAtOnce() {
