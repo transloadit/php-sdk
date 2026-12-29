@@ -8,6 +8,7 @@
 - Fix the deprecation message on PHP 8.4 for `signedSmartCDNUrl()`
 - With `waitForCompletion`, the exception for a failed connection while creating the Assembly contains the connection error
 - With `waitForCompletion`, the exception for an API error without an Assembly URL contains the error code and message of the API
+- If creating an Assembly hits the rate limit, the SDK can now wait for as long as the API asks for and try again. With `waitForCompletion`, it does this up to 3 times by default, so the call can take longer than before, often up to a minute more per attempt. Set the new option `rateLimitRetries` to `0` to turn this off. Without `waitForCompletion`, nothing changes unless you set `rateLimitRetries`
 
 diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
 

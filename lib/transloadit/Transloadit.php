@@ -7,6 +7,7 @@ class Transloadit {
   public $secret   = null;
   public $signatureAlgorithm = 'sha384';
   public $endpoint = 'https://api2.transloadit.com';
+  public $rateLimitRetries = null;
 
   public function __construct($attributes = []) {
     foreach ($attributes as $key => $val) {
@@ -21,6 +22,7 @@ class Transloadit {
       'signatureAlgorithm' => $this->signatureAlgorithm,
       'endpoint'          => $this->endpoint,
       'waitForCompletion' => false,
+      'rateLimitRetries'  => $this->rateLimitRetries,
     ];
     $request = new TransloaditRequest($options);
     return ($execute)
