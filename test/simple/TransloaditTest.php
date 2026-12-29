@@ -257,7 +257,7 @@ class TransloaditTest extends \PHPUnit\Framework\TestCase {
       foreach ($messages as $path => $message) {
         $transloadit = new Transloadit(['key' => 'key', 'secret' => 'secret', 'endpoint' => $endpoint . $path]);
         try {
-          $transloadit->createAssembly(['waitForCompletion' => true]);
+          $transloadit->createAssembly(['waitForCompletion' => true, 'rateLimitRetries' => 0]);
           $this->fail('No exception for ' . $path);
         } catch (\RuntimeException $e) {
           $this->assertSame(\RuntimeException::class, get_class($e));

@@ -278,6 +278,33 @@ echo '</pre>';
 
 ```
 
+### Rate limits
+
+If you create many Assemblies in a short time, the API can answer with the error `RATE_LIMIT_REACHED`.
+The SDK can wait for as long as the API asks for, often up to a minute, and then try again.
+The option `rateLimitRetries` sets how often it does this:
+
+```php
+$response = $transloadit->createAssembly([
+  'rateLimitRetries' => 3,
+  'params' => [
+    // …
+  ],
+]);
+```
+
+- With `'waitForCompletion' => true`, the default is `3`, because this call waits anyway.
+- Otherwise the default is `0`. PHP code often runs inside a web request, which must not block for minutes.
+- `0` turns it off in both cases.
+
+You can also set it for all requests with `new Transloadit(['rateLimitRetries' => 3, /* … */])`.
+
+If the last attempt fails too, you get the error of the API as usual. The option only applies to creating an Assembly
+and to replaying one with `request()`, not to other requests or to network errors. The SDK does not try again if it
+can't read the data again from the start, for example with a pipe in `files` or with `CURLOPT_INFILE` or
+`CURLOPT_READFUNCTION` in `curlOptions`. Each attempt gets a new expiry date, unless you set `auth.expires` in `params`
+yourself. In that case, choose a date that leaves enough time for the waits.
+
 ### Signature Auth (Assemblies)
 
 <dfn>Signature Authentication</dfn> is done by the PHP SDK by default internally so you do not need to worry about this :)
@@ -370,6 +397,11 @@ Controls which HMAC algorithm is used for Assembly request signing.
 The default is `'sha384'` (recommended). If you need compatibility with a legacy key,
 you can set this to `'sha1'`.
 
+#### $Transloadit->rateLimitRetries = null;
+
+How often to wait and try again when creating an Assembly hits the rate limit.
+See [Rate limits](#rate-limits). `null` means `3` with `waitForCompletion`, otherwise `0`.
+
 #### $Transloadit->request($options = [], $execute = true);
 
 Creates a new `TransloaditRequest` using the `$Transloadit->key` and
@@ -412,6 +444,8 @@ also use the `waitForCompletion` option here:
 Assembly to finish with all encoding results present before the callback is called. If
 waitForCompletion is true, this SDK will poll for status updates and return when all encoding work
 is done.
+
+`rateLimitRetries` sets how often to wait and try again when you hit the rate limit. See [Rate limits](#rate-limits).
 
 Check example #1 above for more information.
 
@@ -527,6 +561,11 @@ for you as part of `$TransloaditRequest->prepare()`.
 If you have configured a '`$TransloaditRequest->secret`', this class will
 automatically sign your request. The expires property lets you configure
 the duration for which the signature is valid.
+
+#### $TransloaditRequest->rateLimitRetries = null;
+
+How often to wait and try again when creating an Assembly hits the rate limit.
+See [Rate limits](#rate-limits). `null` means `3` with `waitForCompletion`, otherwise `0`.
 
 #### $TransloaditRequest->headers = [];
 
