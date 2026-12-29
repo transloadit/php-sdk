@@ -2,6 +2,10 @@
 
 ## [main](https://github.com/transloadit/php-sdk/tree/main)
 
+diff: https://github.com/transloadit/php-sdk/compare/v3.5.0...main
+
+## [3.5.0](https://github.com/transloadit/php-sdk/tree/v3.5.0)
+
 - Custom `headers` no longer remove the default `Expect` and `Transloadit-Client` headers
 - `DELETE` requests send their fields in the request body instead of the query string, as the API expects
 - `$response->error()` returns `false` for successful list responses, which have `items` and no `ok` key
@@ -10,7 +14,7 @@
 - With `waitForCompletion`, the exception for an API error without an Assembly URL contains the error code and message of the API
 - If creating an Assembly hits the rate limit, the SDK can now wait for as long as the API asks for and try again. With `waitForCompletion`, it does this up to 3 times by default, so the call can take longer than before, often up to a minute more per attempt. Set the new option `rateLimitRetries` to `0` to turn this off. Without `waitForCompletion`, nothing changes unless you set `rateLimitRetries`
 
-diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...main
+diff: https://github.com/transloadit/php-sdk/compare/v3.4.1...v3.5.0
 
 ## [3.4.1](https://github.com/transloadit/php-sdk/tree/v3.4.1)
 
